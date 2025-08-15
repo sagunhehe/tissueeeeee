@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tissue Birthday Flipbook</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+  body {
+    margin: 0;
+    font-family: 'Fredoka One', cursive;
+    background: url('bg.png') center/cover no-repeat fixed;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+
+  #loading {
+    position: fixed;
+    inset: 0;
+    background: #fff3e6;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-size: 2rem;
+    z-index: 10;
+    color: #a67c52;
+  }
+
+  .loading-bar-container {
+    width: 300px;
+    height: 20px;
+    background: #f3cfa3;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 20px;
+  }
+
+  .loading-bar {
+    width: 0%;
+    height: 100%;
+    background: #a67c52;
+    border-radius: 10px;
+    transition: width 0.05s;
+  }
+
+  .loading-text {
+    margin-bottom: 20px;
+    font-size: 2rem;
+    animation: bounce 1s infinite alternate;
+  }
+
+  .loading-doodles span {
+    font-size: 2rem;
+    margin: 0 5px;
+    display: inline-block;
+    animation: float 1.5s infinite alternate;
+  }
+
+  .loading-doodles span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-doodles span:nth-child(3) { animation-delay: 0.4s; }
+  .loading-doodles span:nth-child(4) { animation-delay: 0.6s; }
+
+  @keyframes bounce {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-15px); }
+  }
+
+  @keyframes float {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-10px); }
+  }
+
+  .book {
+    width: 400px;
+    height: 520px;
+    perspective: 2000px;
+    position: relative;
+    z-index: 1;
+    display: none;
+  }
+
+  .floating-elements img {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    opacity: 0.7;
+    animation: floatAnim linear infinite;
+  }
+
+  @keyframes floatAnim {
+    0% { transform: translate(0,0) rotate(0deg); }
+    100% { transform: translate(300px, -500px) rotate(360deg); }
+  }
+
+  .page {
+    width: 100%;
+    height: 100%;
+    background: #fff8f0;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    text-align: center;
+    transition: transform 0.8s cubic-bezier(0.68,-0.55,0.265,1.55);
+    transform-style: preserve-3d;
+    position: relative;
+    color: #6b4f3b;
+  }
+
+  .avatar {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 6px dashed #f3cfa3;
+    padding: 5px;
+    margin-bottom: 20px;
+    background: #fff5eb;
+  }
+
+  .dialogue {
+    font-size: 1.1rem;
+    text-shadow: 2px 2px 4px #f5e1d2;
+  }
+
+  .controls {
+    margin-top: 15px;
+    display: flex;
+    justify-content: space-between;
+    width: 150px;
+  }
+
+  button {
+    background: #f3cfa3;
+    border: none;
+    padding: 10px 15px;
+    font-family: inherit;
+    border-radius: 15px;
+    cursor: pointer;
+    font-weight: bold;
+    color: #6b4f3b;
+    box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+    transition: transform 0.2s;
+  }
+
+  button:active {
+    transform: scale(0.9);
+  }
+
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="loading-text">🎉 Tissue’s Birthday.exe is now installing… Please wait… 🥳</div>
+  <div class="loading-doodles">
+    <span>🎈</span>
+    <span>🎂</span>
+    <span>🎉</span>
+    <span>✨</span>
+  </div>
+  <div class="loading-bar-container">
+    <div class="loading-bar"></div>
+  </div>
+</div>
+
+<div class="book">
+  <div class="floating-elements"></div>
+  <div class="page">
+    <img class="avatar" src="" alt="speaker">
+    <div class="dialogue"></div>
+    <div class="controls">
+      <button id="prev">⬅️</button>
+      <button id="next">➡️</button>
+    </div>
+  </div>
+</div>
+
+<audio id="flip-sound" src="flip.mp3"></audio>
+<audio id="click-sound" src="click.mp3"></audio>
+<audio id="confetti-sound" src="https://www.soundjay.com/human/sounds/applause-8.mp3"></audio>
+<audio id="meow-sound" src="meow-sound.mp3" loop></audio>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+<script>
+const AVATARS = {
+  P: "payal.jpg",
+  S: "sagun.jpg",
+  A: "atifa.png",
+  K: "kuki.png",
+  R: "atifa.png",
+  ALL: "tissuee.jpg"
+};
+
+const pages = [
+  { speaker: "K", text: "FAMILY EMERGENCY ANNOUNCEMENT — TISSUE'S BIRTHDAY ALERT" },
+  { speaker: "P", text: "PAPA TISSUE PAPER REPORTING LIVE (from upar waala floor) — Tissue is officially one year closer 2 becoming aunty material" },
+  { speaker: "S", text: "MUMMY TISSUE MAMER CONFIRMS — CHILD STILL MANAGES 2 BE EXTREMELY CARING AND EXTREMELY DRAMATIC" },
+  { speaker: "A", text: "EVEN THOUGH SHE LIVES NICHE, SHE STILL MANAGES 2 CONTROL OUR LIVES FROM UPSTAIRS." },
+  { speaker: "K", text: "WE MISS HER SO MUCH THAT SOMETIMES WE JUST YELL 'TISSSUUEEEEEE' HOPING THAT THE SOUND TRAVELS DOWN" },
+  { speaker: "A", text: "AND I MISS HER SO MUCH, I AM CONSIDERING RUNNING AWAY FROM MY BED JUST 2 COME SING 'DOODH KELA' OUTSIDE HER DOOR" },
+  { speaker: "S", text: "HMM OKAY" },
+  { speaker: "P", text: "AAJ KYA HAI? KUCH KHAAS? GARMI HAI? WANT TISSUE?" },
+  { speaker: "S", text: "WHERE IS TISSUE?" },
+  { speaker: "A", text: "VO TO NICHE REHTI HAI NA" },
+  { speaker: "K", text: "THEN?" },
+  { speaker: "P", text: "THEN? x2" },
+  { speaker: "S", text: "I AM CONFUSED. IS THIS A BIRTHDAY OR A FLOOR 2 FLOOR SHOUTING COMPETITION?" },
+  { speaker: "A", text: "SHUT UP MUMMA, MAI BOL RAHI HOON NA" },
+  { speaker: "P", text: "IT'S OKAY, HERE IS TISSUE PAPER" },
+  { speaker: "S", text: "HERE IS TISSUE MAMER" },
+  { speaker: "A", text: "AND HER SISTER RIM" },
+  { speaker: "K", text: "AND BUSY BEHEN, WHO'S STUCK IN KAAM BUT STILL SENDING LOVE (par vo astronaut waali tshirt nahi)" },
+  { speaker: "P", text: "AND WEEEEEE ALL" },
+  { speaker: "S", text: "WISHH YOU A" },
+  { speaker: "A", text: "VERY HAPPPIEEE BIRTHDAYYYY TISSSUEEEEEE (So loud ki niche waale floor tk awaaz jaaye)" },
+  { speaker: "S", text: "MAY YOUR PANTS ALWAYS BE KHAALI," },
+  { speaker: "P", text: "AND YOUR LIFE BE AS MEETHI AS YOU LIKE SHIKANJI" },
+  { speaker: "K", text: "MAY YOUR WIFI ALWAYS CONNECT FASTER THAN OUR STAIRCASE VISITS" },
+  { speaker: "R", text: "AND MAY YOUR LIFE'S BACKGROUND SONG ALWAYS BE 'DOODH KELA'" },
+  { speaker: "ALL", text: "WE LOVE YOU TISSUEEEEE — STAY THE SAME: HALF BACCHA, HALF GROWN UP, FULL ENTERTAINMENT. MEOW MEOW MEOW MEOW 🎉" }
+];
+
+let currentPage = 0;
+let meowStarted = false;
+
+function renderPage() {
+  const pageData = pages[currentPage];
+  document.querySelector(".avatar").src = AVATARS[pageData.speaker];
+  const pageDiv = document.querySelector(".page");
+  pageDiv.style.transform = 'rotateY(-10deg)';
+  setTimeout(()=>{ pageDiv.style.transform = 'rotateY(0deg)'; }, 100);
+  document.querySelector(".dialogue").innerText = pageData.text;
+}
+
+// Floating doodles
+const floatingContainer = document.querySelector('.floating-elements');
+const doodleImgs = ['balloon.png','star.png','heart.png'];
+for(let i=0;i<10;i++){
+  const img = document.createElement('img');
+  img.src = doodleImgs[Math.floor(Math.random()*doodleImgs.length)];
+  img.style.left = Math.random()*350+'px';
+  img.style.top = Math.random()*450+'px';
+  img.style.animationDuration = (5 + Math.random()*5)+'s';
+  floatingContainer.appendChild(img);
+}
+
+// Start meow sound on first click
+function startMeow() {
+  if(!meowStarted){
+    document.getElementById("meow-sound").play();
+    meowStarted = true;
+  }
+}
+
+// Button click events
+document.getElementById("next").addEventListener("click", () => {
+  startMeow();
+  document.getElementById("flip-sound").play();
+  document.getElementById("click-sound").play();
+  if(currentPage < pages.length - 1){
+    currentPage++;
+    renderPage();
+    if(currentPage === pages.length - 1){
+      document.getElementById("confetti-sound").play();
+      confetti({particleCount:200, spread:100});
+      document.getElementById("meow-sound").pause();
+    }
+  }
+});
+
+document.getElementById("prev").addEventListener("click", () => {
+  startMeow();
+  document.getElementById("flip-sound").play();
+  document.getElementById("click-sound").play();
+  if(currentPage>0){
+    currentPage--;
+    renderPage();
+  }
+});
+
+// Loading progress bar
+let progress = 0;
+const loadingBar = document.querySelector('.loading-bar');
+
+const loadingInterval = setInterval(() => {
+  progress += 1;
+  loadingBar.style.width = progress + '%';
+  if (progress >= 100) {
+    clearInterval(loadingInterval);
+    document.getElementById("loading").style.display = "none";
+    document.querySelector(".book").style.display = "block";
+    renderPage();
+  }
+}, 30);
+
+</script>
+</body>
+</html>
